@@ -1,0 +1,656 @@
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">Tracker belajar bahasa Prancis lengkap: dashboard, bank kosakata, latihan, rencana belajar harian, dan alat bantu</h2>
+<style>
+.tabbar{display:flex;gap:4px;background:var(--surface-1);border-radius:12px;padding:4px;margin-bottom:1.5rem;overflow-x:auto;}
+.tab-btn{border:none;background:transparent;font-size:13px;font-weight:500;color:var(--text-secondary);padding:8px 12px;cursor:pointer;border-radius:8px;white-space:nowrap;}
+.tab-btn.active{color:var(--text-accent);background:var(--surface-2);}
+.word-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:0.5px solid var(--border);}
+.day-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border);}
+.day-row.today{background:var(--surface-1);border-radius:var(--radius);padding:10px;margin-bottom:4px;}
+.chk{width:20px;height:20px;flex-shrink:0;margin-top:2px;}
+.mchoice{width:100%;text-align:left;margin-bottom:8px;padding:10px;}
+.mchoice.correct{border-color:#0F6E56;color:#0F6E56;}
+.mchoice.wrong{border-color:#993C1D;color:#993C1D;}
+.hg-key{width:30px;height:34px;padding:0;font-size:13px;margin:2px;}
+.week-h{font-size:13px;font-weight:500;color:var(--text-secondary);margin:1.25rem 0 4px;}
+.metric-card{border-radius:12px;padding:1rem;position:relative;}
+.metric-icon{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:8px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;}
+.section-title{font-size:15px;font-weight:500;margin:0 0 10px;display:flex;align-items:center;gap:6px;}
+.timer-btn{width:100%;border:none;border-radius:8px;padding:10px;font-size:14px;font-weight:500;cursor:pointer;}
+.stat-chip{border-radius:12px;padding:0.9rem 1rem;border:0.5px solid var(--border);}
+.stat-chip.solid{border:none;background:#185FA5;}
+.stat-label{font-size:10.5px;font-weight:500;letter-spacing:0.4px;text-transform:uppercase;margin:0 0 6px;}
+.range-toggle{display:flex;gap:2px;background:var(--surface-1);border-radius:8px;padding:2px;}
+.range-btn{border:none;background:transparent;font-size:11px;font-weight:500;color:var(--text-secondary);padding:4px 10px;border-radius:6px;cursor:pointer;}
+.range-btn.active{background:var(--surface-2);color:var(--text-primary);}
+</style>
+<div id="app"><p style="font-size:14px;color:var(--text-muted);">Memuat data...</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css"></script>
+<script>
+const KEY = 'french-tracker-v1';
+const CATS = [
+  {id:'harian', label:'Sehari-hari'},
+  {id:'admin', label:'Administrasi'},
+  {id:'kerja', label:'Kerja & konten'},
+  {id:'sosial', label:'Percakapan & sosial'}
+];
+const MASTERY = ['Baru','Belajar','Lumayan','Hafal'];
+const MASTERY_COLOR = ['gray','coral','amber','teal'];
+
+const START_DATE = new Date('2026-08-01T00:00:00');
+const WEEK_PLAN = [
+  {level:'A1', title:'Fondasi & pengucapan', days:[
+    'Alfabet Prancis + dengar Pimsleur pelajaran 1',
+    '100 kata paling umum + kata ganti orang (je, tu, il, elle, on)',
+    'Kosakata: kata kerja umum, negara, profesi, hewan',
+    'Kata kerja -er (kelompok 1) present tense + Pimsleur 2',
+    'Être & avoir: hafal luar kepala',
+    'Baca Le Petit Prince 10 halaman',
+    'Review mingguan + kuis di tab Latihan']},
+  {level:'A1', title:'Rutinitas & sifat', days:[
+    'Kata kerja pronominal (se lever, se laver) + Pimsleur',
+    'Kata sifat maskulin/feminin + olahraga, alat musik',
+    'Latihan online kata kerja pronominal',
+    'Tulis: ceritakan rutinitasmu pakai kosakata baru',
+    'Waktu (jam), penyakit, bulan, angka urutan',
+    'Anggota keluarga, pakaian, bagian rumah, keuangan',
+    'Review + kuis mingguan']},
+  {level:'A1', title:'Kota & masa depan dekat', days:[
+    'Kosakata kota & transportasi + Pimsleur',
+    'Tulis: deskripsikan satu orang',
+    'Futur proche (aller + infinitif)',
+    'L\'impératif (perintah/ajakan)',
+    'Le passé récent (venir de + infinitif)',
+    'Dengar 1 lagu Prancis, coba pahami liriknya (Angèle/Pomme)',
+    'Baca Le Petit Prince 10 halaman lagi + review']},
+  {level:'A2', title:'Bercerita di masa lalu', days:[
+    'Passé composé: cara membentuknya',
+    'Past participle kata kerja tidak beraturan',
+    'Avoir vs être sebagai auxiliaire',
+    'Kosakata cuaca',
+    'Preposisi & ungkapan waktu/tempat',
+    'Partitive articles (du, de la, des)',
+    'Review + kuis mingguan']},
+  {level:'A2', title:'Detail & perbandingan', days:[
+    'Semi-auxiliary verbs + kosakata makanan, ukuran',
+    'Complement objet direct (COD)',
+    'Pronoms toniques (moi, toi, lui...)',
+    'L\'imparfait: kata kerja penting',
+    'Indirect object pronouns (COI)',
+    'Passé composé vs imparfait: latihan kombinasi',
+    'Baca 10 halaman + review mingguan']},
+  {level:'A2', title:'Masa depan & andaian', days:[
+    'Futur simple',
+    'Le conditionnel (présent)',
+    'Pourquoi, parce que, à cause de',
+    'L\'hypothèse (si + présent/futur)',
+    'Kata kerja kelompok 2 (-ir)',
+    'Pronoms y et en',
+    'Review + kuis: campuran semua tenses sejauh ini']},
+  {level:'A2', title:'Konsolidasi A1-A2', days:[
+    'Pronoms possessifs + comparaison',
+    'Latihan online campuran',
+    'Review kosakata lama yang lupa (cek tab Vocab)',
+    '1 episode podcast ringan (Innerfrench / Easy French)',
+    'Dengar 1 lagu Prancis lagi, tulis 5 kata baru',
+    'Baca 20 halaman Le Petit Prince',
+    'Kuis besar akhir A2 di tab Latihan']},
+  {level:'B1', title:'Objek & subjungtif', days:[
+    'Review direct/indirect object pronoun bersama',
+    'Cara membentuk le subjonctif',
+    'Kapan pakai le subjonctif',
+    'Vocab: teknologi, waktu pengukuran',
+    'Latihan tulis pakai subjonctif (je veux que...)',
+    'Tonton 1 episode series Prancis (Dix pour cent / Lupin) pakai subtitle',
+    'Review + kuis mingguan']},
+  {level:'B1', title:'Nuansa & keterangan', days:[
+    'Les adverbes + di mana ditempatkan',
+    'Bon vs bien',
+    'Encore & toujours',
+    'Plus-que-parfait',
+    'Conditionnel passé',
+    'Dengar podcast (La grande librairie / C\'est compliqué)',
+    'Baca 20 halaman + review mingguan']},
+  {level:'B1', title:'Ekspresi & percakapan natural', days:[
+    'Ekspresi dengan avoir & être',
+    'Ekspresi dengan faire & prendre',
+    'Cara lain bilang oui/non/merci/bonjour',
+    'French filler words (bon ben, du coup, quoi)',
+    'Latihan bicara: rekam dirimu 2 menit, dengar lagi',
+    'Ngobrol santai bareng suami pakai 5 ekspresi baru',
+    'Kuis besar akhir B1 + refleksi progres sebulan penuh']}
+];
+const PLAN_FLAT = [];
+WEEK_PLAN.forEach((w,wi)=>{
+  w.days.forEach((d,di)=>{
+    const dt = new Date(START_DATE);
+    dt.setDate(dt.getDate() + wi*7 + di);
+    PLAN_FLAT.push({date: dt.toISOString().slice(0,10), week: wi+1, level: w.level, weekTitle: w.title, task: d});
+  });
+});
+
+const VERBS = {
+  'être (to be)': ['suis','es','est','sommes','êtes','sont'],
+  'avoir (to have)': ['ai','as','a','avons','avez','ont'],
+  'faire (to do/make)': ['fais','fais','fait','faisons','faites','font'],
+  'aller (to go)': ['vais','vas','va','allons','allez','vont'],
+  'vouloir (to want)': ['veux','veux','veut','voulons','voulez','veulent'],
+  'pouvoir (to be able to)': ['peux','peux','peut','pouvons','pouvez','peuvent'],
+  'devoir (to have to)': ['dois','dois','doit','devons','devez','doivent'],
+  'dire (to tell/say)': ['dis','dis','dit','disons','dites','disent'],
+  'mettre (to put)': ['mets','mets','met','mettons','mettez','mettent'],
+  'prendre (to take)': ['prends','prends','prend','prenons','prenez','prennent']
+};
+const PRONOUNS = ['je','tu','il/elle/on','nous','vous','ils/elles'];
+
+const NUMBERS = [[0,'zéro'],[1,'un'],[2,'deux'],[3,'trois'],[4,'quatre'],[5,'cinq'],[6,'six'],[7,'sept'],
+  [8,'huit'],[9,'neuf'],[10,'dix'],[12,'douze'],[15,'quinze'],[16,'seize'],[20,'vingt'],[21,'vingt et un'],
+  [30,'trente'],[40,'quarante'],[50,'cinquante'],[60,'soixante'],[70,'soixante-dix'],[80,'quatre-vingts'],
+  [90,'quatre-vingt-dix'],[100,'cent']];
+
+let data = { words: [], streak: { count: 0, lastDate: null }, tab: 'dash', planDone: {}, latihanMode: 'flashcard', studyLog: {}, history: [] };
+let timerRunning = false, timerStartedAt = null;
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
+function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function stripAccents(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+
+function recordHistory(){
+  const d = todayStr();
+  const hafal = data.words.filter(w=>w.mastery===3).length;
+  const total = data.words.length;
+  const idx = data.history.findIndex(h=>h.date===d);
+  if(idx>=0) data.history[idx] = {date:d, hafal, total};
+  else data.history.push({date:d, hafal, total});
+  data.history = data.history.slice(-30);
+}
+function formatDuration(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  const pad = n => String(n).padStart(2,'0');
+  return h>0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+function todaysStudySeconds(){
+  const base = data.studyLog[todayStr()] || 0;
+  const running = timerRunning ? Math.floor((Date.now()-timerStartedAt)/1000) : 0;
+  return base + running;
+}
+function toggleTimer(){
+  if(timerRunning){
+    data.studyLog[todayStr()] = (data.studyLog[todayStr()]||0) + Math.floor((Date.now()-timerStartedAt)/1000);
+    timerRunning = false; timerStartedAt = null;
+    save();
+  } else {
+    timerRunning = true; timerStartedAt = Date.now();
+  }
+  render();
+}
+setInterval(()=>{
+  if(timerRunning && data.tab==='dash'){
+    const el = document.getElementById('study-timer-display');
+    if(el) el.textContent = formatDuration(todaysStudySeconds());
+  }
+}, 1000);
+
+async function load(){
+  try{
+    const r = await window.storage.get(KEY, false);
+    if(r && r.value) data = {...data, ...JSON.parse(r.value)};
+  }catch(e){}
+  recordHistory();
+  render();
+}
+async function save(){
+  recordHistory();
+  try{ await window.storage.set(KEY, JSON.stringify(data), false); }catch(e){}
+}
+
+function checkin(){
+  const t = todayStr();
+  if(data.streak.lastDate === t) return;
+  data.streak.count = (data.streak.lastDate && daysBetween(data.streak.lastDate,t)===1) ? data.streak.count+1 : 1;
+  data.streak.lastDate = t;
+  save(); render();
+}
+function togglePlanDay(dateStr){
+  data.planDone[dateStr] = !data.planDone[dateStr];
+  save(); render();
+}
+function addWord(fr, id_, cat){
+  if(!fr.trim() || !id_.trim()) return;
+  data.words.push({ id: Date.now()+'', fr: fr.trim(), arti: id_.trim(), cat, mastery: 0 });
+  save(); render();
+}
+function delWord(id){ data.words = data.words.filter(w => w.id !== id); save(); render(); }
+function setTab(t){ data.tab = t; render(); }
+function setLatihanMode(m){ data.latihanMode = m; reviewIdx=0; revealed=false; gameState=null; render(); }
+
+let chartRange = 'harian';
+function setChartRange(r){ chartRange = r; render(); }
+function aggregateWeekly(hist){
+  const weeks = [];
+  for(let i=0;i<hist.length;i+=7){
+    const chunk = hist.slice(i, i+7);
+    weeks.push(chunk[chunk.length-1]);
+  }
+  return weeks;
+}
+function buildTrendChart(){
+  const full = data.history || [];
+  const hist = chartRange==='mingguan' ? aggregateWeekly(full) : full;
+  if(hist.length<2) return `<p style="font-size:13px;color:var(--text-muted);">Grafik akan muncul setelah kamu belajar beberapa hari berturut-turut.</p>`;
+  const w=320, h=150, padL=8, padR=8, padT=20, padB=22;
+  const maxVal = Math.max(...hist.map(p=>p.hafal), 3);
+  const stepX = (w-padL-padR)/(hist.length-1);
+  const xy = hist.map((p,i)=>({
+    x: padL + i*stepX,
+    y: padT + (h-padT-padB) - (p.hafal/maxVal)*(h-padT-padB),
+    v: p.hafal,
+    d: p.date
+  }));
+  const linePath = xy.map((p,i)=> (i===0?'M':'L')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  const areaPath = linePath + ` L${xy[xy.length-1].x.toFixed(1)} ${h-padB} L${xy[0].x.toFixed(1)} ${h-padB} Z`;
+  const showEvery = Math.max(1, Math.ceil(xy.length/6));
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;" role="img" aria-label="Grafik jumlah kata yang sudah dihafal dari waktu ke waktu">
+    <path d="${areaPath}" fill="#7F77DD" fill-opacity="0.15" stroke="none" />
+    <path d="${linePath}" fill="none" stroke="#534AB7" stroke-width="2" />
+    ${xy.map((p,i)=> i%showEvery===0 || i===xy.length-1 ? `
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#534AB7" />
+      <text x="${p.x.toFixed(1)}" y="${(p.y-8).toFixed(1)}" font-size="10" text-anchor="middle" fill="#3C3489">${p.v}</text>
+      <text x="${p.x.toFixed(1)}" y="${h-6}" font-size="9" text-anchor="middle" fill="#888780">${new Date(p.d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit'})}</text>
+    ` : '').join('')}
+  </svg>`;
+}
+
+function renderDash(){
+  const total = data.words.length;
+  const hafalCount = data.words.filter(w=>w.mastery===3).length;
+  const pctMastered = total ? Math.round(hafalCount/total*100) : 0;
+  const counts = [0,0,0,0];
+  data.words.forEach(w=>counts[w.mastery]++);
+  const checkedToday = data.streak.lastDate === todayStr();
+  const todayPlan = PLAN_FLAT.find(p=>p.date===todayStr());
+  return `
+    <p style="font-size:11px;font-weight:500;letter-spacing:0.4px;text-transform:uppercase;color:var(--text-muted);margin:0 0 2px;">Ringkasan progres</p>
+    <p style="font-size:20px;font-weight:500;margin:0 0 1rem;">Dashboard belajar</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px;">
+      <div class="stat-chip solid">
+        <p class="stat-label" style="color:#B5D4F4;">Streak</p>
+        <p style="font-size:22px;font-weight:500;margin:0;color:#fff;">${data.streak.count} <span style="font-size:12px;font-weight:400;color:#B5D4F4;">hari</span></p>
+      </div>
+      <div class="stat-chip">
+        <p class="stat-label" style="color:var(--text-muted);">Kata dihafal</p>
+        <p style="font-size:22px;font-weight:500;margin:0;">${hafalCount}<span style="font-size:12px;font-weight:400;color:var(--text-secondary);"> / ${total}</span></p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:1rem;">
+      <div class="stat-chip">
+        <p class="stat-label" style="color:var(--text-muted);">Persen hafal</p>
+        <p style="font-size:22px;font-weight:500;margin:0;">${pctMastered}%</p>
+      </div>
+      <div class="stat-chip">
+        <p class="stat-label" style="color:var(--text-muted);">Total kosakata</p>
+        <p style="font-size:22px;font-weight:500;margin:0;">${total}</p>
+      </div>
+    </div>
+    <div class="stat-chip" style="margin-bottom:1.25rem;">
+      <p class="stat-label" style="color:var(--text-muted);">Waktu belajar hari ini</p>
+      <p id="study-timer-display" style="font-size:26px;font-weight:500;margin:0 0 10px;">${formatDuration(todaysStudySeconds())}</p>
+      <button class="timer-btn" onclick="toggleTimer()" style="background:${timerRunning?'var(--surface-1)':'#185FA5'};color:${timerRunning?'var(--text-primary)':'#fff'};border:${timerRunning?'0.5px solid var(--border)':'none'};">
+        <i class="ti ${timerRunning?'ti-player-pause':'ti-player-play'}" aria-hidden="true" style="margin-right:6px;vertical-align:-2px;"></i>${timerRunning?'Pause':'Mulai belajar'}
+      </button>
+    </div>
+    ${todayPlan ? `
+    <div style="background:var(--surface-1);border-radius:12px;padding:1rem;margin-bottom:1.25rem;">
+      <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px;">Minggu ${todayPlan.week} · ${todayPlan.level} · ${escapeHtml(todayPlan.weekTitle)}</p>
+      <p style="font-size:14px;margin:0;">${escapeHtml(todayPlan.task)}</p>
+      <button onclick="setTab('plan')" style="margin-top:8px;font-size:13px;">Lihat rencana lengkap <i class="ti ti-arrow-right" aria-hidden="true" style="vertical-align:-2px;"></i></button>
+    </div>` : ''}
+    <button ${checkedToday ? 'disabled' : ''} onclick="checkin()" style="width:100%;margin-bottom:1.5rem;${checkedToday ? 'opacity:0.5;' : ''}">
+      <i class="ti ti-check" aria-hidden="true" style="margin-right:6px;vertical-align:-2px;"></i>${checkedToday ? 'Sudah check-in hari ini' : 'Tandai sudah belajar hari ini'}
+    </button>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <p class="section-title" style="margin:0;"><i class="ti ti-chart-line" aria-hidden="true" style="font-size:17px;color:var(--text-secondary);"></i>Tren kata dihafal</p>
+      <div class="range-toggle">
+        <button class="range-btn ${chartRange==='harian'?'active':''}" onclick="setChartRange('harian')">Harian</button>
+        <button class="range-btn ${chartRange==='mingguan'?'active':''}" onclick="setChartRange('mingguan')">Mingguan</button>
+      </div>
+    </div>
+    <div style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1.5rem;">
+      ${buildTrendChart()}
+    </div>
+    <p class="section-title"><i class="ti ti-chart-bar" aria-hidden="true" style="font-size:17px;color:var(--text-secondary);"></i>Progres penguasaan kosakata</p>
+    ${MASTERY.map((m,i)=>{
+      const pct = total ? Math.round(counts[i]/total*100) : 0;
+      return `<div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+          <span style="color:var(--text-secondary);">${m}</span><span>${counts[i]}</span>
+        </div>
+        <div style="height:6px;border-radius:4px;background:var(--surface-1);overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:var(--c-${MASTERY_COLOR[i]}-400,#ccc);"></div>
+        </div>
+      </div>`;
+    }).join('')}
+    ${total===0 ? `<p style="font-size:13px;color:var(--text-muted);margin-top:1rem;">Belum ada kosakata. Mulai tambah kata di tab Vocab.</p>` : ''}
+  `;
+}
+
+function renderVocab(){
+  const grouped = CATS.map(c => ({ cat:c, words: data.words.filter(w=>w.cat===c.id) }));
+  return `
+    <div style="background:var(--surface-1);border-radius:var(--radius);padding:1rem;margin-bottom:1.5rem;">
+      <p style="font-size:13px;font-weight:500;margin:0 0 8px;">Tambah kata baru</p>
+      <input id="in-fr" type="text" placeholder="Kata Prancis" style="width:100%;margin-bottom:8px;" />
+      <input id="in-id" type="text" placeholder="Artinya" style="width:100%;margin-bottom:8px;" />
+      <select id="in-cat" style="width:100%;margin-bottom:8px;">
+        ${CATS.map(c=>`<option value="${c.id}">${c.label}</option>`).join('')}
+      </select>
+      <button onclick="handleAdd()" style="width:100%;">
+        <i class="ti ti-plus" aria-hidden="true" style="margin-right:6px;vertical-align:-2px;"></i>Tambah
+      </button>
+    </div>
+    ${grouped.map(g => g.words.length ? `
+      <p style="font-size:13px;font-weight:500;color:var(--text-secondary);margin:1rem 0 4px;">${g.cat.label}</p>
+      ${g.words.map(w => `
+        <div class="word-row">
+          <div style="flex:1;min-width:0;">
+            <p style="margin:0;font-size:15px;font-weight:500;">${escapeHtml(w.fr)}</p>
+            <p style="margin:0;font-size:13px;color:var(--text-secondary);">${escapeHtml(w.arti)}</p>
+          </div>
+          <span class="c-${MASTERY_COLOR[w.mastery]}" style="font-size:11px;padding:2px 8px;border-radius:var(--radius);background:var(--surface-1);">${MASTERY[w.mastery]}</span>
+          <button aria-label="Hapus kata" onclick="delWord('${w.id}')" style="border:none;background:none;padding:4px;color:var(--text-muted);">
+            <i class="ti ti-trash" aria-hidden="true" style="font-size:18px;"></i>
+          </button>
+        </div>
+      `).join('')}
+    ` : '').join('')}
+    ${data.words.length===0 ? `<p style="font-size:13px;color:var(--text-muted);text-align:center;margin-top:1rem;">Belum ada kata. Tambahkan kata pertamamu di atas.</p>` : ''}
+  `;
+}
+
+let reviewQueue = [], reviewIdx = 0, revealed = false, gameState = null;
+
+function buildQueue(){ reviewQueue = data.words.filter(w=>w.mastery<3).sort((a,b)=>a.mastery-b.mastery); reviewIdx = 0; revealed = false; }
+
+function renderFlashcard(){
+  if(reviewQueue.length===0) buildQueue();
+  if(reviewQueue.length===0) return emptyState('Semua kata sudah hafal, atau belum ada kata untuk dilatih.');
+  if(reviewIdx >= reviewQueue.length) return doneState('restartReview');
+  const w = reviewQueue[reviewIdx];
+  return `
+    <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;text-align:center;">Kata ${reviewIdx+1} dari ${reviewQueue.length}</p>
+    <div style="background:var(--surface-1);border-radius:12px;padding:2rem 1rem;text-align:center;margin-bottom:1rem;min-height:120px;display:flex;flex-direction:column;justify-content:center;">
+      <p style="font-size:22px;font-weight:500;margin:0;">${escapeHtml(w.fr)}</p>
+      ${revealed ? `<p style="font-size:16px;color:var(--text-secondary);margin:10px 0 0;">${escapeHtml(w.arti)}</p>` : ''}
+    </div>
+    ${!revealed ? `<button onclick="revealCard()" style="width:100%;">Lihat arti</button>` : `
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+        <button onclick="answerCard('${w.id}',-1)">Belum</button>
+        <button onclick="answerCard('${w.id}',0)">Lumayan</button>
+        <button onclick="answerCard('${w.id}',1)">Hafal</button>
+      </div>
+    `}
+  `;
+}
+function revealCard(){ revealed = true; render(); }
+function restartReview(){ buildQueue(); render(); }
+function answerCard(id, delta){
+  const w = data.words.find(w=>w.id===id);
+  if(w){
+    if(delta === 1) w.mastery = 3;
+    else if(delta === -1) w.mastery = Math.max(0, w.mastery-1);
+    else w.mastery = Math.min(2, Math.max(1, w.mastery));
+    save();
+  }
+  reviewIdx += 1; revealed = false; render();
+}
+
+let quizAnswered = false, quizCorrectId = null;
+function renderQuiz(){
+  if(reviewQueue.length===0) buildQueue();
+  if(data.words.length<4) return emptyState('Butuh minimal 4 kata di bank vocab untuk mode kuis.');
+  if(reviewQueue.length===0) return emptyState('Semua kata sudah hafal. Tambah kata baru untuk lanjut kuis.');
+  if(reviewIdx >= reviewQueue.length) return doneState('restartReview');
+  const w = reviewQueue[reviewIdx];
+  if(!gameState || gameState.forId !== w.id){
+    const others = data.words.filter(x=>x.id!==w.id).sort(()=>Math.random()-0.5).slice(0,3);
+    const options = [...others.map(o=>o.arti), w.arti].sort(()=>Math.random()-0.5);
+    gameState = { forId: w.id, options };
+    quizAnswered = false; quizCorrectId = null;
+  }
+  return `
+    <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;text-align:center;">Kata ${reviewIdx+1} dari ${reviewQueue.length}</p>
+    <p style="font-size:22px;font-weight:500;text-align:center;margin:0 0 1.25rem;">${escapeHtml(w.fr)}</p>
+    ${gameState.options.map(opt => {
+      let cls = 'mchoice';
+      if(quizAnswered){
+        if(opt === w.arti) cls += ' correct';
+        else if(opt === quizCorrectId) cls += ' wrong';
+      }
+      return `<button class="${cls}" ${quizAnswered?'disabled':''} onclick="answerQuiz('${w.id}', ${opt===w.arti})">${escapeHtml(opt)}</button>`;
+    }).join('')}
+    ${quizAnswered ? `<button onclick="nextQuiz()" style="width:100%;margin-top:8px;">Lanjut</button>` : ''}
+  `;
+}
+function answerQuiz(id, isCorrect){
+  quizAnswered = true;
+  const w = data.words.find(w=>w.id===id);
+  if(!isCorrect) quizCorrectId = 'wrongpicked';
+  if(w){ w.mastery = isCorrect ? Math.min(3, w.mastery+1) : Math.max(0, w.mastery-1); save(); }
+  render();
+}
+function nextQuiz(){ reviewIdx += 1; gameState = null; render(); }
+
+function renderConcentration(){
+  if(data.words.length<4) return emptyState('Butuh minimal 4 kata di bank vocab untuk main Konsentrasi.');
+  if(!gameState || gameState.type !== 'concentration'){
+    const pool = [...data.words].sort(()=>Math.random()-0.5).slice(0,6);
+    let cards = [];
+    pool.forEach(w=>{ cards.push({key:w.id+'-fr', label:w.fr, pair:w.id}); cards.push({key:w.id+'-id', label:w.arti, pair:w.id}); });
+    cards.sort(()=>Math.random()-0.5);
+    gameState = { type:'concentration', cards, flipped:[], matched:[], moves:0 };
+  }
+  const g = gameState;
+  const done = g.matched.length === g.cards.length;
+  return `
+    <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px;text-align:center;">Langkah: ${g.moves} · Cocok: ${g.matched.length/2} dari ${g.cards.length/2}</p>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+      ${g.cards.map((c,i)=>{
+        const shown = g.flipped.includes(i) || g.matched.includes(i);
+        return `<button onclick="flipCard(${i})" style="height:64px;font-size:13px;padding:4px;${g.matched.includes(i)?'opacity:0.4;':''}">${shown ? escapeHtml(c.label) : '?'}</button>`;
+      }).join('')}
+    </div>
+    ${done ? `<button onclick="gameState=null;render();" style="width:100%;margin-top:12px;">Main lagi</button>` : ''}
+  `;
+}
+function flipCard(i){
+  const g = gameState;
+  if(g.matched.includes(i) || g.flipped.includes(i) || g.flipped.length>=2) return;
+  g.flipped.push(i);
+  if(g.flipped.length===2){
+    g.moves += 1;
+    const [a,b] = g.flipped;
+    if(g.cards[a].pair === g.cards[b].pair){
+      g.matched.push(a,b);
+      g.flipped = [];
+      render();
+    } else {
+      render();
+      setTimeout(()=>{ g.flipped = []; render(); }, 700);
+    }
+    return;
+  }
+  render();
+}
+
+function renderHangman(){
+  if(data.words.length<1) return emptyState('Tambah kata di Vocab dulu untuk main Hangman.');
+  if(!gameState || gameState.type !== 'hangman'){
+    const w = data.words[Math.floor(Math.random()*data.words.length)];
+    gameState = { type:'hangman', word: w.fr, hint: w.arti, guessed: [], wrong: 0 };
+  }
+  const g = gameState;
+  const display = g.word.split('').map(ch => ch===' ' ? '  ' : (g.guessed.includes(stripAccents(ch)) ? ch : '_')).join(' ');
+  const lost = g.wrong >= 6;
+  const won = !g.word.split('').some(ch => ch!==' ' && !g.guessed.includes(stripAccents(ch)));
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  return `
+    <p style="font-size:13px;color:var(--text-secondary);text-align:center;margin:0 0 8px;">Arti: ${escapeHtml(g.hint)}</p>
+    <p style="font-size:24px;font-weight:500;text-align:center;letter-spacing:2px;margin:0 0 8px;">${display}</p>
+    <p style="font-size:13px;color:var(--text-muted);text-align:center;margin:0 0 12px;">Salah: ${g.wrong} / 6</p>
+    ${(won || lost) ? `
+      <p style="text-align:center;font-size:14px;margin-bottom:8px;">${won ? 'Benar! Kamu berhasil menebak.' : 'Kehabisan kesempatan. Kata: ' + escapeHtml(g.word)}</p>
+      <button onclick="gameState=null;render();" style="width:100%;">Kata lain</button>
+    ` : `
+      <div style="text-align:center;">
+        ${alphabet.map(l => `<button class="hg-key" ${g.guessed.includes(l)?'disabled':''} onclick="guessLetter('${l}')">${l}</button>`).join('')}
+      </div>
+    `}
+  `;
+}
+function guessLetter(l){
+  const g = gameState;
+  g.guessed.push(l);
+  if(!stripAccents(g.word).includes(l)) g.wrong += 1;
+  render();
+}
+
+function renderNumberDrill(){
+  if(!gameState || gameState.type !== 'numdrill'){
+    const [n, word] = NUMBERS[Math.floor(Math.random()*NUMBERS.length)];
+    const others = NUMBERS.filter(x=>x[1]!==word).sort(()=>Math.random()-0.5).slice(0,3);
+    const options = [...others.map(o=>o[1]), word].sort(()=>Math.random()-0.5);
+    gameState = { type:'numdrill', n, word, options, answered:false, score: gameState?.score||0, total: gameState?.total||0 };
+  }
+  const g = gameState;
+  return `
+    <p style="font-size:13px;color:var(--text-muted);text-align:center;margin:0 0 8px;">Skor: ${g.score}/${g.total}</p>
+    <p style="font-size:36px;font-weight:500;text-align:center;margin:0 0 1.25rem;">${g.n}</p>
+    ${g.options.map(opt => {
+      let cls = 'mchoice';
+      if(g.answered){ if(opt===g.word) cls += ' correct'; else if(opt===g.picked) cls += ' wrong'; }
+      return `<button class="${cls}" ${g.answered?'disabled':''} onclick="answerNum('${opt}')">${opt}</button>`;
+    }).join('')}
+    ${g.answered ? `<button onclick="gameState.type=null;render();" style="width:100%;margin-top:8px;">Angka lain</button>` : ''}
+  `;
+}
+function answerNum(opt){
+  const g = gameState;
+  g.answered = true; g.picked = opt; g.total += 1;
+  if(opt === g.word) g.score += 1;
+  render();
+}
+
+function emptyState(msg){
+  return `<div style="text-align:center;padding:2rem 0;">
+    <i class="ti ti-mood-smile" aria-hidden="true" style="font-size:32px;color:var(--text-muted);"></i>
+    <p style="font-size:14px;color:var(--text-secondary);margin-top:12px;">${msg}</p>
+  </div>`;
+}
+function doneState(fn){
+  return `<div style="text-align:center;padding:2rem 0;">
+    <i class="ti ti-check" aria-hidden="true" style="font-size:32px;color:var(--text-muted);"></i>
+    <p style="font-size:14px;color:var(--text-secondary);margin-top:12px;">Sesi selesai untuk sekarang.</p>
+    <button onclick="${fn}()" style="margin-top:12px;">Ulangi sesi</button>
+  </div>`;
+}
+
+function renderLatihan(){
+  const modes = [['flashcard','Flashcard'],['quiz','Kuis'],['concentration','Konsentrasi'],['hangman','Hangman'],['numdrill','Tebak angka']];
+  const modeBody = data.latihanMode==='flashcard' ? renderFlashcard()
+    : data.latihanMode==='quiz' ? renderQuiz()
+    : data.latihanMode==='concentration' ? renderConcentration()
+    : data.latihanMode==='hangman' ? renderHangman()
+    : renderNumberDrill();
+  return `
+    <select onchange="setLatihanMode(this.value)" style="width:100%;margin-bottom:1.25rem;">
+      ${modes.map(([id,label])=>`<option value="${id}" ${data.latihanMode===id?'selected':''}>${label}</option>`).join('')}
+    </select>
+    ${modeBody}
+  `;
+}
+
+function renderPlan(){
+  const today = todayStr();
+  const upcoming = PLAN_FLAT.filter(p => p.date >= today).slice(0,7);
+  let lastWeek = null;
+  const rows = PLAN_FLAT.map(p => {
+    let header = '';
+    if(p.week !== lastWeek){ header = `<p class="week-h">Minggu ${p.week} · ${p.level} · ${escapeHtml(p.weekTitle)}</p>`; lastWeek = p.week; }
+    const done = !!data.planDone[p.date];
+    const isToday = p.date === today;
+    const d = new Date(p.date+'T00:00:00');
+    const label = d.toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short'});
+    return header + `
+      <div class="day-row ${isToday ? 'today' : ''}">
+        <input type="checkbox" class="chk" ${done?'checked':''} onchange="togglePlanDay('${p.date}')" />
+        <div style="flex:1;">
+          <p style="margin:0;font-size:12px;color:var(--text-muted);">${label}${isToday ? ' · Hari ini' : ''}</p>
+          <p style="margin:0;font-size:14px;${done?'text-decoration:line-through;color:var(--text-muted);':''}">${escapeHtml(p.task)}</p>
+        </div>
+      </div>`;
+  }).join('');
+  return `
+    <p style="font-size:13px;font-weight:500;color:var(--text-secondary);margin:0 0 8px;">7 hari ke depan</p>
+    ${upcoming.map(p=>{
+      const done = !!data.planDone[p.date];
+      const d = new Date(p.date+'T00:00:00');
+      const label = d.toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short'});
+      return `<div class="day-row">
+        <input type="checkbox" class="chk" ${done?'checked':''} onchange="togglePlanDay('${p.date}')" />
+        <div style="flex:1;">
+          <p style="margin:0;font-size:12px;color:var(--text-muted);">${label}</p>
+          <p style="margin:0;font-size:14px;${done?'text-decoration:line-through;color:var(--text-muted);':''}">${escapeHtml(p.task)}</p>
+        </div>
+      </div>`;
+    }).join('')}
+    <p style="font-size:13px;font-weight:500;color:var(--text-secondary);margin:1.5rem 0 8px;">Rencana lengkap A1 sampai B1 (mulai 1 Agustus 2026)</p>
+    ${rows}
+  `;
+}
+
+function renderAlat(){
+  const q = (gameState && gameState.dictQuery) || '';
+  const matches = q ? data.words.filter(w => stripAccents(w.fr).includes(stripAccents(q)) || stripAccents(w.arti).includes(stripAccents(q))) : [];
+  const verbName = (gameState && gameState.verb) || Object.keys(VERBS)[0];
+  return `
+    <p style="font-size:13px;font-weight:500;margin:0 0 8px;">Cari di bank kosakatamu</p>
+    <input type="text" placeholder="Ketik kata Prancis atau artinya" value="${escapeHtml(q)}" oninput="searchDict(this.value)" style="width:100%;margin-bottom:8px;" />
+    ${q ? (matches.length ? matches.map(w=>`
+      <div class="word-row"><div><p style="margin:0;font-size:14px;font-weight:500;">${escapeHtml(w.fr)}</p><p style="margin:0;font-size:13px;color:var(--text-secondary);">${escapeHtml(w.arti)}</p></div></div>
+    `).join('') : `<p style="font-size:13px;color:var(--text-muted);">Tidak ditemukan di bank kosakatamu.</p>`) : ''}
+
+    <p style="font-size:13px;font-weight:500;margin:1.5rem 0 8px;">Konjugator kata kerja penting (présent)</p>
+    <select onchange="setVerb(this.value)" style="width:100%;margin-bottom:8px;">
+      ${Object.keys(VERBS).map(v=>`<option value="${escapeHtml(v)}" ${v===verbName?'selected':''}>${v}</option>`).join('')}
+    </select>
+    <div style="background:var(--surface-1);border-radius:var(--radius);padding:0.75rem 1rem;">
+      ${PRONOUNS.map((p,i)=>`<div style="display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:0.5px solid var(--border);"><span style="color:var(--text-secondary);">${p}</span><span style="font-weight:500;">${VERBS[verbName][i]}</span></div>`).join('')}
+    </div>
+  `;
+}
+function searchDict(v){ gameState = gameState || {}; gameState.dictQuery = v; render(); }
+function setVerb(v){ gameState = gameState || {}; gameState.verb = v; render(); }
+
+function handleAdd(){
+  addWord(document.getElementById('in-fr').value, document.getElementById('in-id').value, document.getElementById('in-cat').value);
+}
+
+function render(){
+  const tabs = [['dash','Dashboard','ti-layout-dashboard'],['vocab','Vocab','ti-book'],['latihan','Latihan','ti-cards'],['plan','Rencana','ti-calendar'],['alat','Alat','ti-tool']];
+  document.getElementById('app').innerHTML = `
+    <div class="tabbar">
+      ${tabs.map(([id,label,icon]) => `<button class="tab-btn ${data.tab===id?'active':''}" onclick="setTab('${id}')"><i class="ti ${icon}" aria-hidden="true" style="margin-right:5px;vertical-align:-2px;"></i>${label}</button>`).join('')}
+    </div>
+    <div>${
+      data.tab==='dash' ? renderDash()
+      : data.tab==='vocab' ? renderVocab()
+      : data.tab==='latihan' ? renderLatihan()
+      : data.tab==='plan' ? renderPlan()
+      : renderAlat()
+    }</div>
+  `;
+}
+
+load();
+</script>
